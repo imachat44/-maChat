@@ -1,0 +1,633 @@
+{
+  "entities": {
+    "UsernameReservation": {
+      "title": "UsernameReservation",
+      "description": "Maps a unique lowercase username to a user ID and login email for username+password sign-in.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "username": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "email", "createdAt"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Owner-only user account document including private PII fields.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "username": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "bio": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "photoUrls": { "type": "array", "items": { "type": "string" }, "maxItems": 3 },
+        "coverUrl": { "type": "string" },
+        "birthDate": { "type": "string" },
+        "city": { "type": "string" },
+        "website": { "type": "string" },
+        "privateAccount": { "type": "boolean" },
+        "allowMessageWithoutFollow": { "type": "boolean" },
+        "onlineNow": { "type": "boolean" },
+        "lastSeen": { "type": "string", "format": "date-time" },
+        "followersCount": { "type": "integer" },
+        "followingCount": { "type": "integer" },
+        "accountFrozen": { "type": "boolean" },
+        "closedAt": { "type": "string", "format": "date-time" },
+        "scheduledDeletionAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "email", "displayName", "privateAccount", "allowMessageWithoutFollow", "onlineNow", "followersCount", "followingCount", "accountFrozen", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Non-PII public social profile used for user search, chat headers, and follow counts.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "username": { "type": "string" },
+        "usernameLower": { "type": "string" },
+        "displayName": { "type": "string" },
+        "bio": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "photoUrls": { "type": "array", "items": { "type": "string" }, "maxItems": 3 },
+        "coverUrl": { "type": "string" },
+        "city": { "type": "string" },
+        "website": { "type": "string" },
+        "privateAccount": { "type": "boolean" },
+        "allowMessageWithoutFollow": { "type": "boolean" },
+        "whoCanMessage": { "type": "string", "enum": ["EVERYONE", "FOLLOWERS", "NOBODY"] },
+        "onlineNow": { "type": "boolean" },
+        "lastSeen": { "type": "string", "format": "date-time" },
+        "followersCount": { "type": "integer" },
+        "followingCount": { "type": "integer" },
+        "accountFrozen": { "type": "boolean" },
+        "closedAt": { "type": "string", "format": "date-time" },
+        "scheduledDeletionAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "usernameLower", "displayName", "privateAccount", "allowMessageWithoutFollow", "onlineNow", "followersCount", "followingCount", "accountFrozen", "createdAt", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Categorized privacy, notification, appearance, chat, and security preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "whoCanMessage": { "type": "string", "enum": ["EVERYONE", "FOLLOWERS", "NOBODY"] },
+        "lastSeenVisible": { "type": "boolean" },
+        "onlineStatusVisible": { "type": "boolean" },
+        "readReceiptsEnabled": { "type": "boolean" },
+        "statusPrivacyDefault": { "type": "string", "enum": ["PUBLIC", "FOLLOWERS", "CLOSE_FRIENDS"] },
+        "msgNotifications": { "type": "boolean" },
+        "groupNotifications": { "type": "boolean" },
+        "followRequestNotifications": { "type": "boolean" },
+        "newFollowerNotifications": { "type": "boolean" },
+        "statusNotifications": { "type": "boolean" },
+        "likeCommentNotifications": { "type": "boolean" },
+        "soundEnabled": { "type": "boolean" },
+        "vibrateEnabled": { "type": "boolean" },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "chatWallpaper": { "type": "string" },
+        "fontScale": { "type": "string", "enum": ["SMALL", "MEDIUM", "LARGE"] },
+        "enterToSend": { "type": "boolean" },
+        "autoDownloadMedia": { "type": "boolean" },
+        "chatBackupEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "whoCanMessage", "lastSeenVisible", "onlineStatusVisible", "readReceiptsEnabled", "statusPrivacyDefault", "themeMode", "fontScale", "updatedAt"]
+    },
+    "BlockedUser": {
+      "title": "BlockedUser",
+      "description": "Record of a user blocked by the account owner.",
+      "type": "object",
+      "properties": {
+        "blockedUid": { "type": "string" },
+        "blockedUsername": { "type": "string" },
+        "blockedDisplayName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["blockedUid", "blockedUsername", "blockedDisplayName", "createdAt"]
+    },
+    "FollowRelation": {
+      "title": "FollowRelation",
+      "description": "Directed follow relationship between two users.",
+      "type": "object",
+      "properties": {
+        "followerUid": { "type": "string" },
+        "targetUid": { "type": "string" },
+        "followerUsername": { "type": "string" },
+        "followerDisplayName": { "type": "string" },
+        "followerPhotoUrl": { "type": "string" },
+        "targetUsername": { "type": "string" },
+        "targetDisplayName": { "type": "string" },
+        "targetPhotoUrl": { "type": "string" },
+        "targetPrivate": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["followerUid", "targetUid", "followerUsername", "targetUsername", "targetPrivate", "createdAt"]
+    },
+    "FollowRequest": {
+      "title": "FollowRequest",
+      "description": "Pending, accepted, or rejected follow request for private accounts.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "toUid": { "type": "string" },
+        "fromUsername": { "type": "string" },
+        "fromDisplayName": { "type": "string" },
+        "fromPhotoUrl": { "type": "string" },
+        "toUsername": { "type": "string" },
+        "toDisplayName": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "REJECTED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "toUid", "fromUsername", "toUsername", "status", "createdAt", "updatedAt"]
+    },
+    "ChatRoom": {
+      "title": "ChatRoom",
+      "description": "1:1 or group chat metadata, membership, pin/archive/mute state, and typing indicator.",
+      "type": "object",
+      "properties": {
+        "chatType": { "type": "string", "enum": ["DIRECT", "GROUP"] },
+        "createdBy": { "type": "string" },
+        "groupName": { "type": "string" },
+        "groupDescription": { "type": "string" },
+        "groupPhotoUrl": { "type": "string" },
+        "inviteCode": { "type": "string" },
+        "onlyAdminsCanMessage": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "leftMemberUids": { "type": "array" },
+        "adminUids": { "type": "array" },
+        "memberSummaries": { "type": "object" },
+        "pinnedByUids": { "type": "array" },
+        "archivedByUids": { "type": "array" },
+        "mutedByUids": { "type": "array" },
+        "hiddenByUids": { "type": "array" },
+        "typingUids": { "type": "array" },
+        "unreadCounts": { "type": "object" },
+        "lastMessageText": { "type": "string" },
+        "perUserLastMessageText": { "type": "object" },
+        "lastMessageType": { "type": "string" },
+        "lastMessageSenderId": { "type": "string" },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chatType", "createdBy", "memberUids", "adminUids", "pinnedByUids", "archivedByUids", "mutedByUids", "hiddenByUids", "typingUids", "createdAt", "updatedAt"]
+    },
+    "GroupInvite": {
+      "title": "GroupInvite",
+      "description": "Shareable group invite link metadata mapped by inviteCode.",
+      "type": "object",
+      "properties": {
+        "inviteCode": { "type": "string" },
+        "chatId": { "type": "string" },
+        "groupName": { "type": "string" },
+        "groupDescription": { "type": "string" },
+        "groupPhotoUrl": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "memberCount": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inviteCode", "chatId", "groupName", "createdBy", "memberCount", "active", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a chat room supporting text, image, video, audio, file, poll, reply, forward, reactions, edit, and deletion.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "text": { "type": "string" },
+        "messageType": { "type": "string", "enum": ["TEXT", "IMAGE", "VIDEO", "AUDIO", "FILE", "POLL", "LOCATION", "GIF", "STATUS_SHARE", "STATUS_REPLY", "POST_SHARE"] },
+        "mediaUrl": { "type": "string" },
+        "mediaName": { "type": "string" },
+        "mediaDurationSec": { "type": "integer" },
+        "pollQuestion": { "type": "string" },
+        "pollOptions": { "type": "array" },
+        "pollVotes": { "type": "object" },
+        "pollAllowMultiple": { "type": "boolean" },
+        "pollExpiresAt": { "type": "string", "format": "date-time" },
+        "locationLat": { "type": "number" },
+        "locationLng": { "type": "number" },
+        "locationTitle": { "type": "string" },
+        "locationAddress": { "type": "string" },
+        "locationLive": { "type": "boolean" },
+        "locationActive": { "type": "boolean" },
+        "locationExpiresAt": { "type": "string", "format": "date-time" },
+        "replyToMessageId": { "type": "string" },
+        "replyToText": { "type": "string" },
+        "replyToSenderName": { "type": "string" },
+        "forwardedFrom": { "type": "string" },
+        "sharedStatusId": { "type": "string" },
+        "sharedStatusAuthorName": { "type": "string" },
+        "sharedStatusAuthorUsername": { "type": "string" },
+        "sharedStatusType": { "type": "string" },
+        "sharedStatusText": { "type": "string" },
+        "sharedStatusMediaUrl": { "type": "string" },
+        "sharedStatusBgHex": { "type": "string" },
+        "sharedStatusTextColorHex": { "type": "string" },
+        "sharedStatusPollQuestion": { "type": "string" },
+        "sharedStatusMusicTitle": { "type": "string" },
+        "sharedPostId": { "type": "string" },
+        "sharedPostAuthorUid": { "type": "string" },
+        "sharedPostAuthorName": { "type": "string" },
+        "sharedPostAuthorUsername": { "type": "string" },
+        "sharedPostTitle": { "type": "string" },
+        "sharedPostDescription": { "type": "string" },
+        "sharedPostImageUrl": { "type": "string" },
+        "reactions": { "type": "object" },
+        "deliveredToUids": { "type": "array" },
+        "deliveredAtBy": { "type": "object" },
+        "readByUids": { "type": "array" },
+        "readAtBy": { "type": "object" },
+        "starredByUids": { "type": "array" },
+        "deletedForUids": { "type": "array" },
+        "deletedForEveryone": { "type": "boolean" },
+        "edited": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chatId", "senderId", "senderName", "memberUids", "text", "messageType", "deletedForEveryone", "edited", "createdAt", "updatedAt"]
+    },
+    "StatusStory": {
+      "title": "StatusStory",
+      "description": "24-hour expiring status story (text, photo, or video) with styling and privacy controls.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string" },
+        "authorUsername": { "type": "string" },
+        "authorDisplayName": { "type": "string" },
+        "authorPhotoUrl": { "type": "string" },
+        "statusType": { "type": "string", "enum": ["TEXT", "IMAGE", "VIDEO"] },
+        "textContent": { "type": "string" },
+        "mediaUrl": { "type": "string" },
+        "fontSizeSp": { "type": "integer" },
+        "textColorHex": { "type": "string" },
+        "backgroundColorHex": { "type": "string" },
+        "textAlign": { "type": "string", "enum": ["START", "CENTER", "END"] },
+        "textPosition": { "type": "string", "enum": ["TOP", "CENTER", "BOTTOM"] },
+        "overlays": { "type": "array" },
+        "pollQuestion": { "type": "string" },
+        "pollOptions": { "type": "array" },
+        "pollVotes": { "type": "object" },
+        "pollOffsetX": { "type": "number" },
+        "pollOffsetY": { "type": "number" },
+        "pollScale": { "type": "number" },
+        "allowShare": { "type": "boolean" },
+        "privacy": { "type": "string", "enum": ["PUBLIC", "FOLLOWERS", "CLOSE_FRIENDS"] },
+        "visibilityPublic": { "type": "boolean" },
+        "audienceUids": { "type": "array" },
+        "viewsCount": { "type": "integer" },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "durationSec": { "type": "integer" },
+        "musicVideoId": { "type": "string" },
+        "musicTitle": { "type": "string" },
+        "musicArtist": { "type": "string" },
+        "musicArtworkUrl": { "type": "string" },
+        "musicAudioUrl": { "type": "string" },
+        "musicDurationSec": { "type": "integer" },
+        "musicStartSec": { "type": "integer" },
+        "musicDisplayStyle": { "type": "string", "enum": ["COMPACT_CHIP", "GLASS_PILL", "ALBUM_CARD", "MINIMAL_TEXT", "HIDDEN"] },
+        "musicOffsetX": { "type": "number" },
+        "musicOffsetY": { "type": "number" },
+        "musicScale": { "type": "number" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "authorUsername", "authorDisplayName", "statusType", "privacy", "visibilityPublic", "audienceUids", "viewsCount", "likesCount", "commentsCount", "expiresAt", "createdAt"]
+    },
+    "StatusView": {
+      "title": "StatusView",
+      "description": "Records a user viewing a status story.",
+      "type": "object",
+      "properties": {
+        "viewerUid": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "viewerUsername": { "type": "string" },
+        "viewerDisplayName": { "type": "string" },
+        "viewerPhotoUrl": { "type": "string" },
+        "viewedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["viewerUid", "authorUid", "viewerUsername", "viewedAt"]
+    },
+    "StatusLike": {
+      "title": "StatusLike",
+      "description": "Records a like on a status story.",
+      "type": "object",
+      "properties": {
+        "likerUid": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "visibilityPublic": { "type": "boolean" },
+        "likerUsername": { "type": "string" },
+        "likerDisplayName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["likerUid", "authorUid", "visibilityPublic", "likerUsername", "createdAt"]
+    },
+    "StatusComment": {
+      "title": "StatusComment",
+      "description": "Comment on a status story.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string" },
+        "commenterUid": { "type": "string" },
+        "visibilityPublic": { "type": "boolean" },
+        "commenterUsername": { "type": "string" },
+        "commenterDisplayName": { "type": "string" },
+        "commenterPhotoUrl": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "commenterUid", "visibilityPublic", "commenterUsername", "text", "createdAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "In-app notification for messages, follows, follow requests, status likes, and comments.",
+      "type": "object",
+      "properties": {
+        "recipientUid": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "actorUsername": { "type": "string" },
+        "actorDisplayName": { "type": "string" },
+        "actorPhotoUrl": { "type": "string" },
+        "type": { "type": "string", "enum": ["MESSAGE", "GROUP", "FOLLOW_REQUEST", "NEW_FOLLOWER", "STATUS_LIKE", "STATUS_COMMENT", "POST_LIKE", "POST_COMMENT"] },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "targetId": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientUid", "actorUid", "type", "title", "body", "read", "createdAt"]
+    },
+    "ReportItem": {
+      "title": "ReportItem",
+      "description": "User moderation report for users, messages, or statuses.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "targetId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["USER", "MESSAGE", "STATUS", "FEEDBACK", "APPEAL"] },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "RESOLVED"] },
+        "resolutionNote": { "type": "string" },
+        "resolvedByUid": { "type": "string" },
+        "resolvedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "targetId", "targetType", "reason", "createdAt"]
+    },
+    "ProfilePost": {
+      "title": "ProfilePost",
+      "description": "User profile gallery post containing single or multiple photos with title, description, and account-privacy-aware visibility.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string" },
+        "authorUsername": { "type": "string" },
+        "authorDisplayName": { "type": "string" },
+        "authorPhotoUrl": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "imageUrls": { "type": "array" },
+        "visibilityPublic": { "type": "boolean" },
+        "audienceUids": { "type": "array" },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "sharesCount": { "type": "integer" },
+        "hideLikeCount": { "type": "boolean" },
+        "hideCommentCount": { "type": "boolean" },
+        "hideShareCount": { "type": "boolean" },
+        "allowComments": { "type": "boolean" },
+        "allowShare": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "authorUsername", "authorDisplayName", "title", "description", "imageUrls", "visibilityPublic", "audienceUids", "createdAt", "updatedAt"]
+    },
+    "PostLike": {
+      "title": "PostLike",
+      "description": "Like record on a user profile post.",
+      "type": "object",
+      "properties": {
+        "likerUid": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "visibilityPublic": { "type": "boolean" },
+        "likerUsername": { "type": "string" },
+        "likerDisplayName": { "type": "string" },
+        "likerPhotoUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["likerUid", "authorUid", "visibilityPublic", "likerUsername", "createdAt"]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Comment on a user profile post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "commenterUid": { "type": "string" },
+        "visibilityPublic": { "type": "boolean" },
+        "commenterUsername": { "type": "string" },
+        "commenterDisplayName": { "type": "string" },
+        "commenterPhotoUrl": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorUid", "commenterUid", "visibilityPublic", "commenterUsername", "text", "createdAt"]
+    },
+    "SavedPostItem": {
+      "title": "SavedPostItem",
+      "description": "Owner-only bookmark reference to a profile post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorUsername": { "type": "string" },
+        "authorDisplayName": { "type": "string" },
+        "authorPhotoUrl": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "coverImageUrl": { "type": "string" },
+        "savedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorUid", "savedAt"]
+    },
+    "Channel": {
+      "title": "Channel",
+      "description": "Broadcast channel with admins, optional recommendation listing, and subscriber privacy.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "adminUids": { "type": "array" },
+        "showInSuggestions": { "type": "boolean" },
+        "senderDisplayMode": { "type": "string", "enum": ["HIDDEN", "CUSTOM", "ADMIN_NAME"] },
+        "customSenderName": { "type": "string" },
+        "subscribersCount": { "type": "integer" },
+        "lastMessageText": { "type": "string" },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "moderationStatus": { "type": "string", "enum": ["ACTIVE", "SUSPENDED", "CLOSED"] },
+        "moderationReason": { "type": "string" },
+        "moderationDurationLabel": { "type": "string" },
+        "moderatedUntil": { "type": "string", "format": "date-time" },
+        "moderatedByUid": { "type": "string" },
+        "moderatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "ownerUid", "adminUids", "showInSuggestions", "senderDisplayMode", "subscribersCount", "createdAt", "updatedAt"]
+    },
+    "ChannelSubscription": {
+      "title": "ChannelSubscription",
+      "description": "Owner-only record of a user's channel subscription so subscribers cannot see each other.",
+      "type": "object",
+      "properties": {
+        "channelId": { "type": "string" },
+        "channelName": { "type": "string" },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["channelId", "joinedAt"]
+    },
+    "ChannelMessage": {
+      "title": "ChannelMessage",
+      "description": "Broadcast post authored by a channel admin with anonymous aggregated emoji reaction counts.",
+      "type": "object",
+      "properties": {
+        "channelId": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderDisplayLabel": { "type": "string" },
+        "text": { "type": "string" },
+        "mediaUrl": { "type": "string" },
+        "reactionCounts": { "type": "object" },
+        "edited": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["channelId", "senderUid", "text", "reactionCounts", "createdAt", "updatedAt"]
+    },
+    "ChannelUserReaction": {
+      "title": "ChannelUserReaction",
+      "description": "Owner-only record of emojis left by a user on a channel post.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "emojis": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "emojis", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/usernames/{username}": {
+      "schema": { "$ref": "#/entities/UsernameReservation" },
+      "description": "Unique lowercase username reservation mapping to uid and email."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Owner-only user account document containing private PII."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Owner-only categorized user preferences."
+    },
+    "/users/{userId}/blocked_users/{blockedUid}": {
+      "schema": { "$ref": "#/entities/BlockedUser" },
+      "description": "Owner-only blocked users subcollection."
+    },
+    "/public_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public social profile without PII for search and social interactions."
+    },
+    "/follows/{followId}": {
+      "schema": { "$ref": "#/entities/FollowRelation" },
+      "description": "Directed follow links between users."
+    },
+    "/follow_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/FollowRequest" },
+      "description": "Follow requests for private accounts."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatRoom" },
+      "description": "1:1 and group chat rooms."
+    },
+    "/group_invites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/GroupInvite" },
+      "description": "Shareable group invite code metadata allowing link previews and joining."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to a chat room with denormalized memberUids."
+    },
+    "/statuses/{statusId}": {
+      "schema": { "$ref": "#/entities/StatusStory" },
+      "description": "24-hour expiring user statuses."
+    },
+    "/statuses/{statusId}/views/{viewerUid}": {
+      "schema": { "$ref": "#/entities/StatusView" },
+      "description": "View receipts for a status story."
+    },
+    "/statuses/{statusId}/likes/{likerUid}": {
+      "schema": { "$ref": "#/entities/StatusLike" },
+      "description": "Likes on a status story."
+    },
+    "/statuses/{statusId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/StatusComment" },
+      "description": "Comments on a status story."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "User notifications."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ReportItem" },
+      "description": "Submitted abuse and safety reports."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/ProfilePost" },
+      "description": "User profile photo posts visible according to account privacy and follower status."
+    },
+    "/posts/{postId}/likes/{likerUid}": {
+      "schema": { "$ref": "#/entities/PostLike" },
+      "description": "Likes on a profile post."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostComment" },
+      "description": "Comments on a profile post."
+    },
+    "/users/{userId}/saved_posts/{postId}": {
+      "schema": { "$ref": "#/entities/SavedPostItem" },
+      "description": "Owner-only saved/bookmarked profile posts."
+    },
+    "/users/{userId}/channel_subscriptions/{channelId}": {
+      "schema": { "$ref": "#/entities/ChannelSubscription" },
+      "description": "Owner-only channel subscriptions preserving full subscriber anonymity."
+    },
+    "/channels/{channelId}": {
+      "schema": { "$ref": "#/entities/Channel" },
+      "description": "Broadcast channels."
+    },
+    "/channels/{channelId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChannelMessage" },
+      "description": "Channel posts sent exclusively by channel admins."
+    },
+    "/channels/{channelId}/messages/{messageId}/user_reactions/{userId}": {
+      "schema": { "$ref": "#/entities/ChannelUserReaction" },
+      "description": "Owner-only emoji selections for a channel message."
+    }
+  }
+}

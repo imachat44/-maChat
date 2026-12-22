@@ -1,0 +1,205 @@
+name: Build & Publish ImaChat APK (GitHub Releases + Pages)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'version.properties'
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'Android versionCode (boş bırakılırsa version.properties kullanılır)'
+        required: false
+        type: string
+      version_name:
+        description: 'Android versionName (boş bırakılırsa version.properties kullanılır)'
+        required: false
+        type: string
+      release_notes:
+        description: 'Sürüm notları'
+        required: false
+        type: string
+      force_update:
+        description: 'Zorunlu güncelleme olsun mu?'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: 'pages-and-release'
+  cancel-in-progress: false
+
+jobs:
+  build_and_release:
+    name: Build Signed APK, Publish GitHub Release & Deploy GitHub Pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Android signing secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          missing=0
+          for var in ANDROID_KEYSTORE_BASE64 STORE_PASSWORD KEY_PASSWORD; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required GitHub Secret: $var"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Resolve version metadata and GitHub Pages URL
+        shell: bash
+        env:
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+          INPUT_RELEASE_NOTES: ${{ inputs.release_notes }}
+          INPUT_FORCE_UPDATE: ${{ inputs.force_update }}
+        run: |
+          prop_val() {
+            grep -E "^$1=" version.properties | head -n1 | cut -d'=' -f2- | tr -d '\r'
+          }
+          V_CODE="${INPUT_VERSION_CODE:-$(prop_val VERSION_CODE)}"
+          V_NAME="${INPUT_VERSION_NAME:-$(prop_val VERSION_NAME)}"
+          R_NOTES="${INPUT_RELEASE_NOTES:-$(prop_val RELEASE_NOTES)}"
+          F_UPDATE="${INPUT_FORCE_UPDATE:-$(prop_val FORCE_UPDATE)}"
+
+          if [ -z "$V_CODE" ] || [ -z "$V_NAME" ]; then
+            echo "::error::VERSION_CODE and VERSION_NAME must be resolved from workflow inputs or version.properties."
+            exit 1
+          fi
+
+          SAFE_V_NAME="$(echo "$V_NAME" | tr -c '[:alnum:]._-' '_')"
+          RELEASE_TAG="v${SAFE_V_NAME}-${V_CODE}"
+          APK_ASSET_NAME="imachat-v${SAFE_V_NAME}-${V_CODE}.apk"
+
+          REPO_OWNER="${{ github.repository_owner }}"
+          REPO_NAME="${{ github.event.repository.name }}"
+          if [ "$REPO_NAME" = "${REPO_OWNER}.github.io" ]; then
+            PAGES_BASE_URL="https://${REPO_OWNER}.github.io"
+          else
+            PAGES_BASE_URL="https://${REPO_OWNER}.github.io/${REPO_NAME}"
+          fi
+          UPDATE_MANIFEST_URL="${PAGES_BASE_URL}/updates/version.json"
+
+          echo "VERSION_CODE=$V_CODE" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$V_NAME" >> "$GITHUB_ENV"
+          echo "FORCE_UPDATE=${F_UPDATE:-false}" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=$RELEASE_TAG" >> "$GITHUB_ENV"
+          echo "APK_ASSET_NAME=$APK_ASSET_NAME" >> "$GITHUB_ENV"
+          echo "UPDATE_MANIFEST_URL=$UPDATE_MANIFEST_URL" >> "$GITHUB_ENV"
+          {
+            echo "RELEASE_NOTES<<EOF"
+            echo "${R_NOTES:-İmaChat v$V_NAME güncellemesi.}"
+            echo "EOF"
+          } >> "$GITHUB_ENV"
+
+          echo "Resolved manifest URL: $UPDATE_MANIFEST_URL"
+
+      - name: Decode signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+        run: |
+          KEYSTORE_FILE="${{ runner.temp }}/my-upload-key.jks"
+          echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > "$KEYSTORE_FILE"
+          keytool -list -keystore "$KEYSTORE_FILE" -storepass "$STORE_PASSWORD" -alias upload >/dev/null
+          echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+
+      - name: Grant gradlew execute permission
+        run: chmod +x ./gradlew
+
+      - name: Build signed release APK
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          ./gradlew :app:assembleRelease --no-daemon \
+            -PappVersionCode="${VERSION_CODE}" \
+            -PappVersionName="${VERSION_NAME}" \
+            -PupdateManifestUrl="${UPDATE_MANIFEST_URL}"
+
+      - name: Verify APK signature and prepare release asset
+        run: |
+          RAW_APK="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$RAW_APK" ]; then
+            echo "::error::Signed release APK not found at $RAW_APK"
+            exit 1
+          fi
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$RAW_APK"
+          fi
+          mkdir -p dist
+          cp "$RAW_APK" "dist/${APK_ASSET_NAME}"
+          echo "APK_PATH=dist/${APK_ASSET_NAME}" >> "$GITHUB_ENV"
+
+      - name: Generate version.json for GitHub Pages
+        run: node scripts/generate-version-manifest.mjs
+
+      - name: Publish GitHub Release with signed APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: İmaChat v${{ env.VERSION_NAME }} (${{ env.VERSION_CODE }})
+          body: ${{ env.RELEASE_NOTES }}
+          fail_on_unmatched_files: true
+          files: |
+            ${{ env.APK_PATH }}
+            pages/updates/version.json
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: 'pages'
+
+      - name: Deploy version.json to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Upload workflow build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: imachat-v${{ env.VERSION_NAME }}-${{ env.VERSION_CODE }}
+          path: |
+            ${{ env.APK_PATH }}
+            pages/updates/version.json
+
+      - name: Cleanup temporary keystore
+        if: always()
+        run: rm -f "${{ runner.temp }}/my-upload-key.jks"
